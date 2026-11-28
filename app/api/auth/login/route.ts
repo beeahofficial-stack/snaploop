@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_STYLE_PREFS, normalizeStylePrefs } from "@/lib/stylePrefs";
@@ -83,21 +82,17 @@ export async function POST(request: Request) {
       style_prefs: normalizeStylePrefs(dbProfile?.style_prefs),
     };
 
-    const cookieStore = await cookies();
     const isProd = process.env.NODE_ENV === "production";
-
-    // Clear demo cookie if present
-    cookieStore.delete("snaploop_demo");
-
-    cookieStore.set(SNAPLOOP_USER_COOKIE, JSON.stringify(profile), {
+    const response = NextResponse.json({ ok: true, profile });
+    response.cookies.delete("snaploop_demo");
+    response.cookies.set(SNAPLOOP_USER_COOKIE, JSON.stringify(profile), {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
       secure: isProd,
       maxAge: 60 * 60 * 24 * 30,
     });
-
-    return NextResponse.json({ ok: true, profile });
+    return response;
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to log in" },

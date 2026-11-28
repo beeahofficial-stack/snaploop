@@ -1,4 +1,3 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_STYLE_PREFS } from "@/lib/stylePrefs";
@@ -99,24 +98,17 @@ export async function POST(request: Request) {
     };
 
     // Set persistent session cookie so user is immediately logged in
-    const cookieStore = await cookies();
     const isProd = process.env.NODE_ENV === "production";
-
-    // Clear demo cookie if present
-    cookieStore.delete("snaploop_demo");
-
-    cookieStore.set(SNAPLOOP_USER_COOKIE, JSON.stringify(newProfile), {
+    const response = NextResponse.json({ ok: true, profile: newProfile });
+    response.cookies.delete("snaploop_demo");
+    response.cookies.set(SNAPLOOP_USER_COOKIE, JSON.stringify(newProfile), {
       path: "/",
       httpOnly: true,
       sameSite: "lax",
       secure: isProd,
       maxAge: 60 * 60 * 24 * 30, // 30 days
     });
-
-    return NextResponse.json({
-      ok: true,
-      profile: newProfile,
-    });
+    return response;
   } catch (err: unknown) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to create account" },

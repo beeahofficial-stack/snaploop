@@ -1,33 +1,25 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { DEFAULT_GUEST_PROFILE, SNAPLOOP_DEMO_COOKIE, SNAPLOOP_USER_COOKIE } from "@/lib/auth/session";
 
 export async function POST() {
-  const cookieStore = await cookies();
   const isProd = process.env.NODE_ENV === "production";
-
-  cookieStore.set(SNAPLOOP_DEMO_COOKIE, "true", {
+  const cookieOpts = {
     path: "/",
     httpOnly: true,
-    sameSite: "lax",
-    secure: isProd,
-    maxAge: 60 * 60 * 24 * 7, // 7 days
-  });
-
-  cookieStore.set(SNAPLOOP_USER_COOKIE, JSON.stringify(DEFAULT_GUEST_PROFILE), {
-    path: "/",
-    httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: isProd,
     maxAge: 60 * 60 * 24 * 7,
-  });
+  };
 
-  return NextResponse.json({ ok: true, profile: DEFAULT_GUEST_PROFILE });
+  const response = NextResponse.json({ ok: true, profile: DEFAULT_GUEST_PROFILE });
+  response.cookies.set(SNAPLOOP_DEMO_COOKIE, "true", cookieOpts);
+  response.cookies.set(SNAPLOOP_USER_COOKIE, JSON.stringify(DEFAULT_GUEST_PROFILE), cookieOpts);
+  return response;
 }
 
 export async function DELETE() {
-  const cookieStore = await cookies();
-  cookieStore.delete(SNAPLOOP_DEMO_COOKIE);
-  cookieStore.delete(SNAPLOOP_USER_COOKIE);
-  return NextResponse.json({ ok: true });
+  const response = NextResponse.json({ ok: true });
+  response.cookies.delete(SNAPLOOP_DEMO_COOKIE);
+  response.cookies.delete(SNAPLOOP_USER_COOKIE);
+  return response;
 }
