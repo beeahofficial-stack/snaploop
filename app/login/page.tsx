@@ -4,13 +4,10 @@ import Logo from "@/components/Logo";
 import { createClient } from "@/lib/supabase/client";
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { useRouter } from "next/navigation";
-
 export default function LoginPage() {
   const [tab, setTab] = useState<"login" | "signup">("signup");
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);
-  const router = useRouter();
   const supabase = createClient();
 
   // Form fields
