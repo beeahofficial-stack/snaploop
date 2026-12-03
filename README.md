@@ -1,106 +1,24 @@
-# SnapLoop
+# Project Revival
 
-SnapLoop is a lightweight social app built with Next.js and Supabase. It includes:
+/skill:migrate-external-project Source: code archive. Migrate the attached project into Lovable.
 
-- Google sign-in
-- a home feed
-- post creation with image upload
-- likes, comments, follows, and notifications
-- profile pages
+This project was built with [Lovable](https://lovable.dev).
 
-## Tech stack
+## Build with Lovable
 
-- Next.js 15
-- React 19
-- Supabase Auth + Postgres
-- TypeScript
-- Tailwind CSS-ready styling approach (custom inline styles in the current UI)
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/1604a177-cc6f-4537-913c-bd33488e5009).
 
-## Prerequisites
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
-- Node.js 18+
-- npm
-- a Supabase project
-- a Google OAuth client
+## Development
 
-## 1) Install dependencies
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
-```bash
-npm install
-```
-
-## 2) Configure environment variables
-
-Create a `.env.local` file in the root of the project using the example:
-
-```bash
-cp .env.example .env.local
-```
-
-Then fill in your values:
-
-```env
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-NEXT_PUBLIC_SITE_URL=http://localhost:3000
-```
-
-## 3) Set up Supabase
-
-In your Supabase dashboard:
-
-1. Create a new project
-2. Open SQL Editor
-3. Run the schema from [supabase-schema.sql](supabase-schema.sql)
-4. Make sure the `posts` storage bucket exists
-5. Enable Google Auth under Authentication > Providers
-
-### Google OAuth setup
-
-In Supabase Auth > Providers > Google:
-
-- enable Google provider
-- add your client ID and secret
-- allow redirect URLs like:
-
-```text
-http://localhost:3000/auth/callback
-```
-
-If deploying to production, add your production domain as well:
-
-```text
-https://your-domain.com/auth/callback
-```
-
-## 4) Run locally
-
-```bash
+```sh
+git clone <this-repository-url>
+cd <repository-name>
+npm i
 npm run dev
 ```
-
-Then open:
-
-```text
-http://localhost:3000
-```
-
-## 5) Production checks
-
-Before deploying, verify:
-
-```bash
-npm run build
-npm run lint
-```
-
-## Project structure
-
-- `app/` — routes and page layouts
-- `components/` — UI components
-- `lib/supabase/` — client/server Supabase setup
-- `supabase-schema.sql` — database schema and RLS policies
-
-## Notes
-
-This app expects the Supabase environment variables to be present at runtime. If you skip the database setup or Google Auth configuration, the login and post flows will fail even though the app builds correctly.

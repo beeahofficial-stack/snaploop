@@ -1,0 +1,11 @@
+[
+ {"capability":"code","source":"Next.js 15 app (feed, explore, profile, settings, puzzles, notifications)","outcome":"rebuilt on TanStack Start with redesigned UI","status":"done","next_action":"none"},
+ {"capability":"schema","source":"supabase-schema.sql (profiles, posts, likes, comments, follows, notifications)","outcome":"recreated in Lovable Cloud + saved_posts, game_scores, banner_url","status":"done","next_action":"none"},
+ {"capability":"records","source":"none attached","outcome":"migrate","status":"pending","next_action":"user to export per-table CSVs from old Supabase project"},
+ {"capability":"auth identities","source":"Supabase Auth + cookie/demo session","outcome":"Lovable Cloud email/password, Google, Lovable; demo guest cookie dropped","status":"pending","next_action":"import users once auth export supplied; users reset password on first visit"},
+ {"capability":"authorization","source":"RLS policies","outcome":"recreated, notifications now created by trigger only","status":"done","next_action":"none"},
+ {"capability":"uploaded file bytes","source":"public 'posts' bucket","outcome":"private 'media' bucket with signed URLs (workspace blocks public buckets)","status":"pending","next_action":"old image files need export if records are imported"},
+ {"capability":"public endpoints","source":"Next /api/* routes used only by the app itself","outcome":"replaced by direct database calls with RLS","status":"done","next_action":"none"},
+ {"capability":"secrets","source":"NEXT_PUBLIC_SUPABASE_URL/ANON_KEY","outcome":"replaced by Lovable Cloud env","status":"done","next_action":"none"},
+ {"capability":"verification","source":"-","outcome":"browser check","status":"in_progress","next_action":"run checks"}
+]
