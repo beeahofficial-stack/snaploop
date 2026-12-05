@@ -13,41 +13,79 @@ export function AuthScreen() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
+  const [credentialHint, setCredentialHint] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    let active = true;
     void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) void navigate({ to: "/feed" });
+      if (active && data.session) void navigate({ to: "/feed", replace: true });
     });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active && session) void navigate({ to: "/feed", replace: true });
+    });
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, [navigate]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMessage("");
+    setCredentialHint(false);
+    const cleanEmail = email.trim();
     try {
       if (mode === "reset") {
-        const r = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: `${window.location.origin}/reset-password`,
+        const r = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
         });
         if (r.error) throw r.error;
         setMessage("Check your email for the password-reset link.");
       } else if (mode === "signup") {
         const r = await supabase.auth.signUp({
-          email,
+          email: cleanEmail,
           password,
           options: {
-            data: { full_name: name },
+            data: { full_name: name.trim() },
             emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
         if (r.error) throw r.error;
+        if (
+          r.data.user &&
+          Array.isArray(r.data.user.identities) &&
+          r.data.user.identities.length === 0
+        ) {
+          setMessage(
+            'An account with this email already exists. Try signing in below, using "Continue with Google", or resetting your password.',
+          );
+          return;
+        }
+        if (r.data.session) {
+          qc.setQueryData(["session"], r.data.session);
+          await qc.invalidateQueries();
+          await navigate({ to: "/feed", replace: true });
+          return;
+        }
         setMessage("Check your email to confirm your account, then sign in.");
       } else {
-        const r = await supabase.auth.signInWithPassword({ email, password });
-        if (r.error) throw r.error;
+        const r = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+        if (r.error) {
+          const msg = r.error.message.toLowerCase();
+          if (msg.includes("invalid login credentials") || msg.includes("invalid_credentials")) {
+            setCredentialHint(true);
+            setMessage(
+              'Incorrect email or password. If you signed up with Google, tap "Continue with Google" below — or use "Forgot password?" to set a password.',
+            );
+            return;
+          }
+          throw r.error;
+        }
+        qc.setQueryData(["session"], r.data.session);
         await qc.invalidateQueries();
-        await navigate({ to: "/feed" });
+        await navigate({ to: "/feed", replace: true });
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not sign in. Try again.");
@@ -59,6 +97,7 @@ export function AuthScreen() {
   async function googleSignIn() {
     setBusy(true);
     setMessage("");
+    setCredentialHint(false);
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
@@ -141,9 +180,45 @@ export function AuthScreen() {
         </Button>
       </form>
 
-      <p role="status" className="mt-4 text-sm">
-        {message}
-      </p>
+      {message && (
+        <div
+          role="status"
+          className={
+            credentialHint
+              ? "mt-4 rounded-xl border border-border/50 bg-secondary/45 p-3 text-xs leading-relaxed text-foreground"
+              : "mt-4 text-sm text-foreground"
+          }
+        >
+          <p>{message}</p>
+          {credentialHint && mode === "signin" && (
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="default"
+                className="h-8 rounded-lg text-xs"
+                disabled={busy}
+                onClick={() => void googleSignIn()}
+              >
+                Continue with Google
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 rounded-lg text-xs"
+                onClick={() => {
+                  setMode("reset");
+                  setMessage("");
+                  setCredentialHint(false);
+                }}
+              >
+                Set / Reset password
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
 
       {mode === "signin" && (
         <Button
@@ -151,6 +226,7 @@ export function AuthScreen() {
           onClick={() => {
             setMode("reset");
             setMessage("");
+            setCredentialHint(false);
           }}
           className="mt-2"
         >
@@ -200,6 +276,7 @@ export function AuthScreen() {
         onClick={() => {
           setMode(mode === "signin" ? "signup" : "signin");
           setMessage("");
+          setCredentialHint(false);
         }}
       >
         {mode === "signin" ? "New here? Create an account" : "Back to sign in"}

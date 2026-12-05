@@ -54,6 +54,7 @@ export function ProfileScreen({ username }: { username: string }) {
     <>
       <PageHeader
         title="SnapLoop"
+        hideOnScroll
         right={
           data.isMe ? (
             <Button asChild size="icon" variant="ghost">
@@ -481,7 +482,7 @@ function Decorate({ profile: p, onClose }: { profile: Profile; onClose: () => vo
           {prefs.stickers.length > 0 && <p className="mt-1 text-lg">{prefs.stickers.join(" ")}</p>}
         </div>
 
-        <div className="flex gap-1 overflow-x-auto pb-1">
+        <div className="no-scrollbar flex gap-1 overflow-x-auto pb-1">
           {tabs.map(([id, l]) => (
             <Button
               key={id}

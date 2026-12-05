@@ -1,6 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Gamepad2, Home, Plus, Search, UserCircle2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -11,60 +11,107 @@ const NAV = [
   { to: "/me", label: "Profile", icon: UserCircle2 },
 ] as const;
 
+const HeaderScrollContext = createContext(false);
+
+export function useHeaderHidden() {
+  return useContext(HeaderScrollContext);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastY = useRef(0);
+  const dirDelta = useRef(0);
+
   const isActive = (to: string) =>
     path === to || path.startsWith(to + "/") || (to === "/me" && path.startsWith("/profile"));
 
+  useEffect(() => {
+    setHeaderHidden(false);
+    lastY.current = typeof window !== "undefined" ? Math.max(0, window.scrollY) : 0;
+    dirDelta.current = 0;
+  }, [path]);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = Math.max(0, window.scrollY);
+      const step = y - lastY.current;
+      if (step === 0) return;
+
+      if (y <= 8) {
+        setHeaderHidden(false);
+        dirDelta.current = 0;
+      } else {
+        // Accumulate consecutive steps in the same scroll direction so smooth 1-2px ticks still trigger
+        dirDelta.current = step * dirDelta.current >= 0 ? dirDelta.current + step : step;
+        if (dirDelta.current > 6 && y > 16) {
+          setHeaderHidden(true);
+          dirDelta.current = 0;
+        } else if (dirDelta.current < -6) {
+          setHeaderHidden(false);
+          dirDelta.current = 0;
+        }
+      }
+      lastY.current = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto min-h-screen w-full max-w-xl pb-28 sm:max-w-2xl sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto">
-        {children}
+    <HeaderScrollContext.Provider value={headerHidden}>
+      <div className="min-h-screen bg-background">
+        <div className="mx-auto min-h-screen w-full max-w-xl pb-16 sm:max-w-2xl sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto">
+          {children}
+        </div>
+        <nav
+          aria-label="Main"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:w-60 lg:border-r lg:border-t-0 lg:pb-0"
+        >
+          <Link to="/feed" className="hidden items-center gap-3 px-6 py-8 lg:flex">
+            <img
+              src="/snaploop-logo.png"
+              alt="SnapLoop"
+              className="size-12 rounded-full object-cover"
+            />
+            <span className="text-2xl font-bold">SnapLoop</span>
+          </Link>
+          <ul className="mx-auto grid h-12 max-w-xl grid-cols-5 items-center px-1 lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:px-4 lg:py-0">
+            {NAV.map((item) => {
+              const active = isActive(item.to);
+              const Icon = item.icon;
+              return (
+                <li key={item.to} className="flex justify-center lg:justify-start">
+                  <Link
+                    to={item.to}
+                    className={cn(
+                      "flex flex-col items-center gap-0.5 rounded-xl px-2 py-0.5 text-[10px] font-medium leading-none text-foreground/75 transition-colors hover:bg-accent/60 lg:w-full lg:flex-row lg:gap-4 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-base lg:text-foreground/80",
+                      active &&
+                        !("primary" in item) &&
+                        "text-foreground lg:bg-deep lg:text-deep-foreground",
+                    )}
+                  >
+                    {"primary" in item ? (
+                      <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm lg:size-9">
+                        <Icon className="size-4 lg:size-5" strokeWidth={2.5} />
+                      </span>
+                    ) : (
+                      <Icon
+                        className="size-[18px] lg:size-6"
+                        strokeWidth={active ? 2.4 : 1.9}
+                        fill={active ? "currentColor" : "none"}
+                        fillOpacity={0.2}
+                      />
+                    )}
+                    <span className={cn(active && "font-bold")}>{item.label}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
       </div>
-      <nav
-        aria-label="Main"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:w-60 lg:border-r lg:border-t-0 lg:pb-0"
-      >
-        <Link to="/feed" className="hidden items-center gap-3 px-6 py-8 lg:flex">
-          <img
-            src="/snaploop-logo.png"
-            alt="SnapLoop"
-            className="size-12 rounded-full object-cover"
-          />
-          <span className="text-2xl font-bold">SnapLoop</span>
-        </Link>
-        <ul className="mx-auto grid max-w-xl grid-cols-5 items-end px-2 pb-3 pt-2 lg:flex lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:px-4">
-          {NAV.map((item) => {
-            const active = isActive(item.to);
-            const Icon = item.icon;
-            return (
-              <li key={item.to} className="flex justify-center lg:justify-start">
-                <Link
-                  to={item.to}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-2xl px-2 py-1 text-xs font-medium lg:w-full lg:flex-row lg:gap-4 lg:px-4 lg:py-3 lg:text-base hover:bg-accent/60 text-foreground/80 transition-colors",
-                    active && !("primary" in item) && "bg-deep text-deep-foreground",
-                  )}
-                >
-                  {"primary" in item ? (
-                    <span className="-mt-6 lg:mt-0 lg:size-9 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg ring-4 ring-background">
-                      <Icon className="size-7" strokeWidth={2.5} />
-                    </span>
-                  ) : (
-                    <Icon
-                      className="size-6"
-                      fill={active ? "currentColor" : "none"}
-                      fillOpacity={0.25}
-                    />
-                  )}
-                  <span className={cn(active && "font-bold")}>{item.label}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
-    </div>
+    </HeaderScrollContext.Provider>
   );
 }
 
@@ -72,18 +119,33 @@ export function PageHeader({
   title,
   left,
   right,
+  hideOnScroll = false,
 }: {
   title: ReactNode;
   left?: ReactNode;
   right?: ReactNode;
+  hideOnScroll?: boolean;
 }) {
+  const headerHidden = useHeaderHidden();
+  const hidden = hideOnScroll && headerHidden;
+
   return (
-    <header className="sticky top-0 z-30 grid grid-cols-[3rem_minmax(0,1fr)_auto] items-center gap-2 bg-background/95 px-4 py-4 backdrop-blur">
-      <div className="flex justify-start">{left}</div>
-      <h1 className="truncate text-center text-3xl font-bold tracking-tight text-foreground">
+    <header
+      className={cn(
+        "sticky top-0 z-30 grid h-10 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2 bg-background/95 px-3 backdrop-blur transition-[transform,opacity] duration-200 ease-out sm:h-12 sm:px-4",
+        hidden &&
+          "-translate-y-full opacity-0 pointer-events-none lg:pointer-events-auto lg:translate-y-0 lg:opacity-100",
+      )}
+    >
+      <div className="flex justify-start [&_a]:size-7 [&_button]:size-7 [&_svg]:size-[18px]">
+        {left}
+      </div>
+      <h1 className="truncate text-center text-lg font-bold tracking-tight text-foreground sm:text-2xl">
         {title}
       </h1>
-      <div className="flex min-w-12 justify-end gap-2">{right}</div>
+      <div className="flex min-w-9 justify-end gap-1.5 [&_a]:size-7 [&_button]:size-7 [&_svg]:size-[18px]">
+        {right}
+      </div>
     </header>
   );
 }

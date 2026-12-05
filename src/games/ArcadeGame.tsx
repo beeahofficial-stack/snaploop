@@ -145,14 +145,14 @@ export function ArcadeGame({ gameId, onFinish }: { gameId: string } & GameProps)
     return () => { cancelAnimationFrame(raf); window.removeEventListener('keydown', kd); window.removeEventListener('keyup', ku); };
   }, [running, gameId]);
   const press = (k: keyof Input) => ({ onPointerDown: () => { held.current[k] = true; pulse.current[k] = true; }, onPointerUp: () => { held.current[k] = false; }, onPointerLeave: () => { held.current[k] = false; } });
-  return <div className="space-y-4">
-    <div className="flex justify-between text-sm font-bold"><span>Score {score}</span><span className="text-muted-foreground">{HELP[gameId]}</span></div>
-    <canvas ref={ref} width={W} height={H} onPointerDown={() => { pulse.current.tap = true; }} className="mx-auto block w-full max-w-[320px] touch-none rounded-2xl border bg-card text-primary" aria-label="Game board" />
+  return <div className="space-y-2.5">
+    <div className="flex justify-between text-xs font-bold sm:text-sm"><span>Score {score}</span><span className="text-muted-foreground">{HELP[gameId]}</span></div>
+    <canvas ref={ref} width={W} height={H} onPointerDown={() => { pulse.current.tap = true; }} className="mx-auto block aspect-[4/5] max-h-[44dvh] w-auto max-w-[300px] touch-none rounded-2xl border bg-card text-primary sm:max-h-none sm:w-full sm:max-w-[320px]" aria-label="Game board" />
     {!running && <Button className="w-full" onClick={() => { setDone(false); setScore(0); setRunning(true); }}>{done ? 'Game over · Play again' : 'Start'}</Button>}
-    {running && <div className="mx-auto grid max-w-[240px] grid-cols-3 gap-2">
-      <span /><Button variant="outline" aria-label="Up" {...press('up')}>▲</Button><span />
-      <Button variant="outline" aria-label="Left" {...press('left')}>◀</Button><Button variant="outline" aria-label="Action" {...press('tap')}>●</Button><Button variant="outline" aria-label="Right" {...press('right')}>▶</Button>
-      <span /><Button variant="outline" aria-label="Down" {...press('down')}>▼</Button><span />
+    {running && <div className="mx-auto grid max-w-[216px] grid-cols-3 gap-1.5">
+      <span /><Button variant="outline" size="sm" className="h-9" aria-label="Up" {...press('up')}>▲</Button><span />
+      <Button variant="outline" size="sm" className="h-9" aria-label="Left" {...press('left')}>◀</Button><Button variant="outline" size="sm" className="h-9" aria-label="Action" {...press('tap')}>●</Button><Button variant="outline" size="sm" className="h-9" aria-label="Right" {...press('right')}>▶</Button>
+      <span /><Button variant="outline" size="sm" className="h-9" aria-label="Down" {...press('down')}>▼</Button><span />
     </div>}
   </div>;
 }

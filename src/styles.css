@@ -180,3 +180,5 @@
 @utility sloth-peek { animation: sloth-peek .5s cubic-bezier(.3,1.5,.6,1) both; }
 @media (prefers-reduced-motion: reduce) { .sloth-swing, .sloth-peek { animation: none; } }
 .sloth-face { transition-timing-function: cubic-bezier(.34,1.8,.5,1); }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

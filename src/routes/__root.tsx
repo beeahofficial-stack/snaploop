@@ -85,9 +85,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "SnapLoop — share snaps, play mini-games" },
-      { name: "description", content: "SnapLoop is a cozy social app for sharing snaps, following friends and playing 25 mini-games." },
+      {
+        name: "description",
+        content:
+          "SnapLoop is a cozy social app for sharing snaps, following friends and playing 25 mini-games.",
+      },
       { property: "og:title", content: "SnapLoop — share snaps, play mini-games" },
-      { property: "og:description", content: "A cozy social app for sharing snaps, following friends and playing 25 mini-games." },
+      {
+        property: "og:description",
+        content:
+          "A cozy social app for sharing snaps, following friends and playing 25 mini-games.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -131,10 +139,22 @@ function RootComponent() {
 
   useEffect(() => {
     applyStoredTheme();
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        event !== "SIGNED_IN" &&
+        event !== "SIGNED_OUT" &&
+        event !== "USER_UPDATED" &&
+        event !== "TOKEN_REFRESHED"
+      ) {
+        return;
+      }
+      queryClient.setQueryData(["session"], session ?? null);
+      if (event === "SIGNED_OUT") {
+        queryClient.removeQueries({ queryKey: ["me"] });
+      } else {
+        queryClient.invalidateQueries();
+      }
       router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
     return () => data.subscription.unsubscribe();
   }, [router, queryClient]);

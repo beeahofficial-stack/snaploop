@@ -52,7 +52,7 @@ export function SearchScreen() {
 
   return (
     <>
-      <PageHeader title="SnapLoop" />
+      <PageHeader title="SnapLoop" hideOnScroll />
       <div className="px-4 sm:px-6">
         <div className="relative mx-auto mt-12 max-w-xl">
           <div
