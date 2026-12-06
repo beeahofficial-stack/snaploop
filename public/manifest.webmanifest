@@ -3,7 +3,7 @@
   "short_name": "SnapLoop",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
+  "background_color": "#f5f1da",
   "theme_color": "#6d28d9",
   "icons": [
     {
