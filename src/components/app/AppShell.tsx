@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Gamepad2, Home, Plus, Search, UserCircle2 } from "lucide-react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { InstallAppButton } from "./InstallApp";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -66,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:w-60 lg:border-r lg:border-t-0 lg:pb-0"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-t-0 lg:pb-0"
         >
           <Link to="/feed" className="hidden items-center gap-3 px-6 py-8 lg:flex">
             <img
@@ -109,6 +110,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               );
             })}
           </ul>
+          <div className="hidden px-4 pb-6 lg:mt-auto lg:block">
+            <InstallAppButton variant="sidebar" />
+          </div>
         </nav>
       </div>
     </HeaderScrollContext.Provider>

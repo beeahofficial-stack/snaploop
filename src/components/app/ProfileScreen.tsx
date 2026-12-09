@@ -11,6 +11,7 @@ import { UserAvatar } from "./UserAvatar";
 import { MediaImage } from "./MediaImage";
 import { PostCard } from "./PostCard";
 import { FollowButton } from "./FollowButton";
+import { InstallAppButton } from "./InstallApp";
 import { useMe } from "@/hooks/use-me";
 import {
   useProfileByUsername,
@@ -153,6 +154,12 @@ export function ProfileScreen({ username }: { username: string }) {
           )}
         </div>
       </section>
+
+      {data.isMe && (
+        <div className="mx-3 mt-3 sm:mx-6">
+          <InstallAppButton variant="card" />
+        </div>
+      )}
 
       <div className="border-t border-border/25 px-4 pt-5">
         <div className="mb-5 grid grid-cols-2 gap-3">
