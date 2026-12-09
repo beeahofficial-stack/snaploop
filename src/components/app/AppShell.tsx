@@ -136,18 +136,18 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-30 grid h-10 grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-2 bg-background/95 px-3 backdrop-blur transition-[transform,opacity] duration-200 ease-out sm:h-12 sm:px-4",
+        "sticky top-0 z-30 grid h-10 grid-cols-[1fr_auto_1fr] items-center gap-2 bg-background/95 px-3 backdrop-blur transition-[transform,opacity] duration-200 ease-out sm:h-12 sm:px-4",
         hidden &&
           "-translate-y-full opacity-0 pointer-events-none lg:pointer-events-auto lg:translate-y-0 lg:opacity-100",
       )}
     >
-      <div className="flex justify-start [&_a]:size-7 [&_button]:size-7 [&_svg]:size-[18px]">
+      <div className="flex justify-start [&_a]:size-7 [&_button:not([data-install-pill])]:size-7 [&_button:not([data-install-pill])_svg]:size-[18px] [&_a_svg]:size-[18px]">
         {left}
       </div>
       <h1 className="truncate text-center text-lg font-bold tracking-tight text-foreground sm:text-2xl">
         {title}
       </h1>
-      <div className="flex min-w-9 justify-end gap-1.5 [&_a]:size-7 [&_button]:size-7 [&_svg]:size-[18px]">
+      <div className="flex justify-end gap-1.5 [&_a]:size-7 [&_button:not([data-install-pill])]:size-7 [&_button:not([data-install-pill])_svg]:size-[18px] [&_a_svg]:size-[18px]">
         {right}
       </div>
     </header>

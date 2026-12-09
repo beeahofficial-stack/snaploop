@@ -115,7 +115,11 @@ export function SearchScreen() {
                     params={{ username: p.username }}
                     className="flex min-w-0 flex-1 items-center gap-3"
                   >
-                    <UserAvatar src={p.avatar_url} name={p.full_name || p.username} />
+                    <UserAvatar
+                      src={p.avatar_url}
+                      name={p.full_name || p.username}
+                      className="size-11 text-base"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold">{p.full_name || p.username}</p>
                       <p className="truncate text-sm text-muted-foreground">@{p.username}</p>

@@ -14,7 +14,7 @@ export function InstallAppButton({
   variant = "pill",
   className,
 }: {
-  variant?: "pill" | "card" | "sidebar";
+  variant?: "pill" | "card" | "sidebar" | "header";
   className?: string;
 }) {
   const { canInstall, hasNativePrompt, isIos } = usePwaInstall();
@@ -88,6 +88,22 @@ export function InstallAppButton({
         >
           <Download className="size-4 text-primary" />
           <span>{busy ? "Installing…" : "Install App"}</span>
+        </Button>
+      ) : variant === "header" ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-install-pill=""
+          disabled={busy}
+          onClick={() => void handleClick()}
+          className={cn(
+            "h-7 gap-1 rounded-full border-primary/35 bg-[#f5f1da] px-2.5 text-[11px] font-semibold text-foreground hover:bg-secondary/60 dark:bg-card",
+            className,
+          )}
+        >
+          <Download className="size-3.5 text-primary" />
+          <span>{busy ? "Installing…" : "Install"}</span>
         </Button>
       ) : (
         <Button

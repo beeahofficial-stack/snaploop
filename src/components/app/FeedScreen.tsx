@@ -6,6 +6,7 @@ import { PageHeader, useHeaderHidden } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { PostCard } from "./PostCard";
 import { FollowButton } from "./FollowButton";
+import { InstallAppButton } from "./InstallApp";
 import { useMe } from "@/hooks/use-me";
 import { useFeed, useFollowingIds, useSuggestedPeople, useUnreadCount } from "@/lib/social";
 import { cn } from "@/lib/utils";
@@ -26,14 +27,17 @@ export function FeedScreen() {
         title="SnapLoop"
         hideOnScroll
         right={
-          <Button asChild variant="ghost" size="icon">
-            <Link to="/notifications" aria-label="Notifications" className="relative">
-              <Bell />
-              {(unread.data ?? 0) > 0 && (
-                <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />
-              )}
-            </Link>
-          </Button>
+          <div className="flex items-center gap-1.5">
+            <InstallAppButton variant="header" className="lg:hidden" />
+            <Button asChild variant="ghost" size="icon">
+              <Link to="/notifications" aria-label="Notifications" className="relative">
+                <Bell />
+                {(unread.data ?? 0) > 0 && (
+                  <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />
+                )}
+              </Link>
+            </Button>
+          </div>
         }
       />
 

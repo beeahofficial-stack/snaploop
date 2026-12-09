@@ -8,9 +8,19 @@ export async function uploadImage(userId: string, file: File): Promise<string> {
   if (file.size > 10 * 1024 * 1024) throw new Error("Image must be under 10 MB");
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
   const path = `${userId}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+  const { error } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, file, { contentType: file.type });
   if (error) throw error;
   return path;
+}
+
+function upgradeGoogleAvatarUrl(url: string): string {
+  // Google OAuth defaults avatar URLs to =s96-c; request 256px for crisp HiDPI rendering
+  if (/googleusercontent\.com/i.test(url)) {
+    return url.replace(/=s\d+(-c)?$/i, "=s256$1");
+  }
+  return url;
 }
 
 /** Stored values are either full URLs (e.g. Google avatars) or paths in the private media bucket. */
@@ -27,5 +37,5 @@ export function useMediaUrl(value: string | null | undefined) {
     },
   });
   if (!value) return null;
-  return isPath ? (q.data ?? null) : value;
+  return isPath ? (q.data ?? null) : upgradeGoogleAvatarUrl(value);
 }
