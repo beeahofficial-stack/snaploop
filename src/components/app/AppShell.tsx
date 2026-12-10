@@ -16,18 +16,11 @@ import {
 } from "react";
 import { InstallAppButton } from "./InstallApp";
 import { cn } from "@/lib/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 const NAV = [
   { to: "/feed", label: "Home", icon: Home },
   { to: "/games", label: "Game", icon: Gamepad2 },
-  { to: null, label: "Chat", icon: MessageCircle },
+  { to: "/chat", label: "Chat", icon: MessageCircle },
   { to: "/search", label: "Search", icon: Search },
   { to: "/me", label: "Profile", icon: UserCircle2 },
 ] as const;
@@ -41,7 +34,6 @@ export function useHeaderHidden() {
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [headerHidden, setHeaderHidden] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false);
   const lastY = useRef(0);
   const dirDelta = useRef(0);
 
@@ -87,12 +79,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <HeaderScrollContext.Provider value={headerHidden}>
       <div className="min-h-screen bg-background">
-        <div className="mx-auto min-h-screen w-full max-w-xl pb-16 sm:max-w-2xl sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto">
+        <div className="mx-auto min-h-screen w-full max-w-xl pb-24 sm:max-w-2xl sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto">
           {children}
         </div>
         <nav
           aria-label="Main"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-t-0 lg:pb-0"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] lg:pointer-events-auto lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-border/60 lg:bg-card/95 lg:px-0 lg:pb-0 lg:backdrop-blur"
         >
           <Link
             to="/feed"
@@ -105,46 +97,42 @@ export function AppShell({ children }: { children: ReactNode }) {
             />
             <span className="text-2xl font-bold">SnapLoop</span>
           </Link>
-          <ul className="mx-auto grid h-12 max-w-xl grid-cols-5 items-center px-1 lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:px-4 lg:py-0">
+          <ul className="pointer-events-auto mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full border border-border/25 bg-card/85 px-2 shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--foreground)_55%,transparent)] backdrop-blur-xl lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-4 lg:py-0 lg:shadow-none lg:backdrop-blur-none">
             {NAV.map((item) => {
-              const active = item.to !== null && isActive(item.to);
+              const active = isActive(item.to);
               const Icon = item.icon;
-              const className = cn(
-                "flex flex-col items-center gap-0.5 rounded-xl px-2 py-0.5 text-[10px] font-medium leading-none text-foreground/75 transition-colors hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:w-full lg:flex-row lg:gap-4 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-base lg:text-foreground/80",
-                active && "text-foreground lg:bg-deep lg:text-deep-foreground",
-              );
-              const content = (
-                <>
-                  <Icon
-                    className="size-[18px] lg:size-6"
-                    strokeWidth={active ? 2.4 : 1.9}
-                    fill={active ? "currentColor" : "none"}
-                    fillOpacity={0.2}
-                  />
-                  <span className={cn(active && "font-bold")}>
-                    {item.label}
-                  </span>
-                </>
-              );
               return (
                 <li
                   key={item.label}
                   className="flex justify-center lg:justify-start"
                 >
-                  {item.to === null ? (
-                    <button
-                      type="button"
-                      className={className}
-                      aria-haspopup="dialog"
-                      onClick={() => setChatOpen(true)}
+                  <Link
+                    to={item.to}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group flex flex-col items-center gap-1 rounded-2xl px-1 py-1 text-[10px] font-medium leading-none text-foreground/60 transition-[color,background-color,transform] duration-200 ease-out active:scale-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:w-full lg:flex-row lg:gap-4 lg:px-4 lg:py-3 lg:text-base lg:text-foreground/80 lg:hover:bg-accent/60 lg:active:scale-[0.98]",
+                      active &&
+                        "text-foreground lg:bg-deep lg:text-deep-foreground lg:hover:bg-deep",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:bg-accent/60 lg:h-auto lg:w-auto lg:group-hover:bg-transparent",
+                        active &&
+                          "-translate-y-0.5 scale-110 bg-primary text-primary-foreground shadow-md group-hover:bg-primary lg:translate-y-0 lg:scale-100 lg:bg-transparent lg:text-inherit lg:shadow-none",
+                      )}
                     >
-                      {content}
-                    </button>
-                  ) : (
-                    <Link to={item.to} className={className}>
-                      {content}
-                    </Link>
-                  )}
+                      <Icon
+                        className="size-5 lg:size-6"
+                        strokeWidth={active ? 2.4 : 1.9}
+                        fill={active ? "currentColor" : "none"}
+                        fillOpacity={0.2}
+                      />
+                    </span>
+                    <span className={cn(active && "font-bold")}>
+                      {item.label}
+                    </span>
+                  </Link>
                 </li>
               );
             })}
@@ -153,17 +141,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             <InstallAppButton variant="sidebar" />
           </div>
         </nav>
-        <Dialog open={chatOpen} onOpenChange={setChatOpen}>
-          <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Chat is coming soon</DialogTitle>
-              <DialogDescription>
-                Messaging isn't available yet. You'll be able to chat here once
-                it's added.
-              </DialogDescription>
-            </DialogHeader>
-          </DialogContent>
-        </Dialog>
       </div>
     </HeaderScrollContext.Provider>
   );

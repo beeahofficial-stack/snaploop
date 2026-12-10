@@ -31,13 +31,15 @@ export function FeedScreen() {
       <PageHeader
         title="SnapLoop"
         hideOnScroll
+        left={
+          <Button asChild variant="ghost" size="icon">
+            <Link to="/create" aria-label="Upload" title="Upload">
+              <Plus />
+            </Link>
+          </Button>
+        }
         right={
           <div className="flex items-center gap-1.5">
-            <Button asChild variant="ghost" size="icon">
-              <Link to="/create" aria-label="Upload" title="Upload">
-                <Plus />
-              </Link>
-            </Button>
             <InstallAppButton variant="header" className="lg:hidden" />
             <Button asChild variant="ghost" size="icon">
               <Link
