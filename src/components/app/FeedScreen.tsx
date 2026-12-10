@@ -8,7 +8,12 @@ import { PostCard } from "./PostCard";
 import { FollowButton } from "./FollowButton";
 import { InstallAppButton } from "./InstallApp";
 import { useMe } from "@/hooks/use-me";
-import { useFeed, useFollowingIds, useSuggestedPeople, useUnreadCount } from "@/lib/social";
+import {
+  useFeed,
+  useFollowingIds,
+  useSuggestedPeople,
+  useUnreadCount,
+} from "@/lib/social";
 import { cn } from "@/lib/utils";
 
 export function FeedScreen() {
@@ -28,9 +33,18 @@ export function FeedScreen() {
         hideOnScroll
         right={
           <div className="flex items-center gap-1.5">
+            <Button asChild variant="ghost" size="icon">
+              <Link to="/create" aria-label="Upload" title="Upload">
+                <Plus />
+              </Link>
+            </Button>
             <InstallAppButton variant="header" className="lg:hidden" />
             <Button asChild variant="ghost" size="icon">
-              <Link to="/notifications" aria-label="Notifications" className="relative">
+              <Link
+                to="/notifications"
+                aria-label="Notifications"
+                className="relative"
+              >
                 <Bell />
                 {(unread.data ?? 0) > 0 && (
                   <span className="absolute right-1 top-1 size-2 rounded-full bg-primary" />
@@ -42,7 +56,10 @@ export function FeedScreen() {
       />
 
       <div className="no-scrollbar flex items-start gap-4 overflow-x-auto px-4 pb-3 pt-1.5">
-        <Link to="/create" className="flex shrink-0 flex-col items-center gap-1">
+        <Link
+          to="/create"
+          className="flex shrink-0 flex-col items-center gap-1"
+        >
           <div className="relative rounded-full border-2 border-dashed border-primary p-1">
             <UserAvatar
               src={me.data?.avatar_url}
