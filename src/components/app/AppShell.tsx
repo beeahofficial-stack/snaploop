@@ -1,13 +1,33 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Gamepad2, Home, Plus, Search, UserCircle2 } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Gamepad2,
+  Home,
+  MessageCircle,
+  Search,
+  UserCircle2,
+} from "lucide-react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { InstallAppButton } from "./InstallApp";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const NAV = [
   { to: "/feed", label: "Home", icon: Home },
   { to: "/games", label: "Game", icon: Gamepad2 },
-  { to: "/create", label: "Upload", icon: Plus, primary: true },
+  { to: null, label: "Chat", icon: MessageCircle },
   { to: "/search", label: "Search", icon: Search },
   { to: "/me", label: "Profile", icon: UserCircle2 },
 ] as const;
@@ -21,15 +41,19 @@ export function useHeaderHidden() {
 export function AppShell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [headerHidden, setHeaderHidden] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const lastY = useRef(0);
   const dirDelta = useRef(0);
 
   const isActive = (to: string) =>
-    path === to || path.startsWith(to + "/") || (to === "/me" && path.startsWith("/profile"));
+    path === to ||
+    path.startsWith(to + "/") ||
+    (to === "/me" && path.startsWith("/profile"));
 
   useEffect(() => {
     setHeaderHidden(false);
-    lastY.current = typeof window !== "undefined" ? Math.max(0, window.scrollY) : 0;
+    lastY.current =
+      typeof window !== "undefined" ? Math.max(0, window.scrollY) : 0;
     dirDelta.current = 0;
   }, [path]);
 
@@ -44,7 +68,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         dirDelta.current = 0;
       } else {
         // Accumulate consecutive steps in the same scroll direction so smooth 1-2px ticks still trigger
-        dirDelta.current = step * dirDelta.current >= 0 ? dirDelta.current + step : step;
+        dirDelta.current =
+          step * dirDelta.current >= 0 ? dirDelta.current + step : step;
         if (dirDelta.current > 6 && y > 16) {
           setHeaderHidden(true);
           dirDelta.current = 0;
@@ -69,7 +94,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Main"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-t-0 lg:pb-0"
         >
-          <Link to="/feed" className="hidden items-center gap-3 px-6 py-8 lg:flex">
+          <Link
+            to="/feed"
+            className="hidden items-center gap-3 px-6 py-8 lg:flex"
+          >
             <img
               src="/snaploop-logo.png"
               alt="SnapLoop"
@@ -79,33 +107,44 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
           <ul className="mx-auto grid h-12 max-w-xl grid-cols-5 items-center px-1 lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:px-4 lg:py-0">
             {NAV.map((item) => {
-              const active = isActive(item.to);
+              const active = item.to !== null && isActive(item.to);
               const Icon = item.icon;
+              const className = cn(
+                "flex flex-col items-center gap-0.5 rounded-xl px-2 py-0.5 text-[10px] font-medium leading-none text-foreground/75 transition-colors hover:bg-accent/60 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:w-full lg:flex-row lg:gap-4 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-base lg:text-foreground/80",
+                active && "text-foreground lg:bg-deep lg:text-deep-foreground",
+              );
+              const content = (
+                <>
+                  <Icon
+                    className="size-[18px] lg:size-6"
+                    strokeWidth={active ? 2.4 : 1.9}
+                    fill={active ? "currentColor" : "none"}
+                    fillOpacity={0.2}
+                  />
+                  <span className={cn(active && "font-bold")}>
+                    {item.label}
+                  </span>
+                </>
+              );
               return (
-                <li key={item.to} className="flex justify-center lg:justify-start">
-                  <Link
-                    to={item.to}
-                    className={cn(
-                      "flex flex-col items-center gap-0.5 rounded-xl px-2 py-0.5 text-[10px] font-medium leading-none text-foreground/75 transition-colors hover:bg-accent/60 lg:w-full lg:flex-row lg:gap-4 lg:rounded-2xl lg:px-4 lg:py-3 lg:text-base lg:text-foreground/80",
-                      active &&
-                        !("primary" in item) &&
-                        "text-foreground lg:bg-deep lg:text-deep-foreground",
-                    )}
-                  >
-                    {"primary" in item ? (
-                      <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm lg:size-9">
-                        <Icon className="size-4 lg:size-5" strokeWidth={2.5} />
-                      </span>
-                    ) : (
-                      <Icon
-                        className="size-[18px] lg:size-6"
-                        strokeWidth={active ? 2.4 : 1.9}
-                        fill={active ? "currentColor" : "none"}
-                        fillOpacity={0.2}
-                      />
-                    )}
-                    <span className={cn(active && "font-bold")}>{item.label}</span>
-                  </Link>
+                <li
+                  key={item.label}
+                  className="flex justify-center lg:justify-start"
+                >
+                  {item.to === null ? (
+                    <button
+                      type="button"
+                      className={className}
+                      aria-haspopup="dialog"
+                      onClick={() => setChatOpen(true)}
+                    >
+                      {content}
+                    </button>
+                  ) : (
+                    <Link to={item.to} className={className}>
+                      {content}
+                    </Link>
+                  )}
                 </li>
               );
             })}
@@ -114,6 +153,17 @@ export function AppShell({ children }: { children: ReactNode }) {
             <InstallAppButton variant="sidebar" />
           </div>
         </nav>
+        <Dialog open={chatOpen} onOpenChange={setChatOpen}>
+          <DialogContent className="max-w-[calc(100%-2rem)] rounded-2xl sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Chat is coming soon</DialogTitle>
+              <DialogDescription>
+                Messaging isn't available yet. You'll be able to chat here once
+                it's added.
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
       </div>
     </HeaderScrollContext.Provider>
   );
