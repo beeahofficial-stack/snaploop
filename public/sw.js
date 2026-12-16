@@ -1,4 +1,4 @@
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 const APP_SHELL_CACHE = `snaploop-app-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `snaploop-static-${CACHE_VERSION}`;
 const CACHE_PREFIX = "snaploop-";

@@ -65,8 +65,8 @@ export function SearchScreen() {
               }`}
               style={{
                 backgroundImage: "url(/snaploop-logo.png)",
-                backgroundSize: "300px 300px",
-                backgroundPosition: "-82px -94px",
+                backgroundSize: "240px 240px",
+                backgroundPosition: "-40px -74px",
               }}
             />
           </div>
