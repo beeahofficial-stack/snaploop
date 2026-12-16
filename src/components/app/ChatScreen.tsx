@@ -5,65 +5,80 @@ import {
   Heart,
   Image as ImageIcon,
   MessageCircle,
+  RotateCcw,
   Search,
   Send,
   SquarePen,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { useMe } from "@/hooks/use-me";
 import { useFollowingUsers, type ProfileLite } from "@/lib/social";
+import {
+  formatMessageTime,
+  getMessageStatus,
+  markConversationDelivered,
+  useMessagesRealtime,
+  useRecentChats,
+  useSendMessage,
+  useThreadMessages,
+  type ChatMessage,
+  type MessageStatus,
+} from "@/lib/chat";
 import { cn } from "@/lib/utils";
 
-type LocalMessage = { id: number; text: string; at: string };
-
-function timeNow() {
-  return new Date().toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+const STATUS_LABEL: Record<MessageStatus, string> = {
+  sending: "Sending…",
+  sent: "Sent",
+  delivered: "Delivered",
+  seen: "Seen",
+  failed: "Failed to send",
+};
 
 export function ChatScreen() {
   const me = useMe();
-  const following = useFollowingUsers(me.data?.id, !!me.data);
+  const myId = me.data?.id;
+  const following = useFollowingUsers(myId, !!myId);
+  const recentChats = useRecentChats(myId);
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  // UI-only drafts: messages live on this screen until messaging is switched on.
-  const [threads, setThreads] = useState<Record<string, LocalMessage[]>>({});
 
-  const people = useMemo(() => following.data ?? [], [following.data]);
+  useMessagesRealtime(myId, openId);
+
+  // Merge people we follow with any non-followed users who have messaged us
+  const people = useMemo(() => {
+    const map = new Map<string, ProfileLite>();
+    for (const p of recentChats.data?.partnerProfiles ?? []) {
+      map.set(p.id, p);
+    }
+    for (const p of following.data ?? []) {
+      map.set(p.id, p);
+    }
+    const list = Array.from(map.values());
+    const latest = recentChats.data?.latestByPartner ?? {};
+    list.sort((a, b) => {
+      const ta = latest[a.id]?.created_at ? new Date(latest[a.id]!.created_at).getTime() : 0;
+      const tb = latest[b.id]?.created_at ? new Date(latest[b.id]!.created_at).getTime() : 0;
+      return tb - ta;
+    });
+    return list;
+  }, [following.data, recentChats.data]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return people;
     return people.filter(
-      (p) =>
-        p.username.toLowerCase().includes(q) ||
-        (p.full_name ?? "").toLowerCase().includes(q),
+      (p) => p.username.toLowerCase().includes(q) || (p.full_name ?? "").toLowerCase().includes(q),
     );
   }, [people, query]);
 
   const open = people.find((p) => p.id === openId);
 
-  if (open) {
-    return (
-      <ChatThread
-        person={open}
-        messages={threads[open.id] ?? []}
-        onBack={() => setOpenId(null)}
-        onSend={(text) =>
-          setThreads((prev) => ({
-            ...prev,
-            [open.id]: [
-              ...(prev[open.id] ?? []),
-              { id: Date.now(), text, at: timeNow() },
-            ],
-          }))
-        }
-      />
-    );
+  if (open && myId) {
+    return <ChatThread myId={myId} person={open} onBack={() => setOpenId(null)} />;
   }
 
   return (
@@ -71,12 +86,7 @@ export function ChatScreen() {
       <PageHeader
         title={me.data?.username ?? "Chat"}
         right={
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="rounded-full"
-          >
+          <Button asChild variant="ghost" size="icon" className="rounded-full">
             <Link to="/search" aria-label="New message" title="New message">
               <SquarePen />
             </Link>
@@ -109,11 +119,7 @@ export function ChatScreen() {
             >
               <span className="rounded-full bg-linear-to-tr from-primary to-secondary p-[2.5px] transition-transform duration-200 ease-out group-hover:scale-105 group-active:scale-95 group-focus-visible:ring-2 group-focus-visible:ring-ring">
                 <span className="block rounded-full bg-background p-[2px]">
-                  <UserAvatar
-                    src={p.avatar_url}
-                    name={p.username}
-                    className="size-14 text-xl"
-                  />
+                  <UserAvatar src={p.avatar_url} name={p.username} className="size-14 text-xl" />
                 </span>
               </span>
               <span className="w-full truncate text-center text-[11px] font-medium text-foreground/80">
@@ -129,9 +135,22 @@ export function ChatScreen() {
         <span className="text-sm font-semibold text-primary">Requests</span>
       </div>
 
+      {recentChats.isError && (
+        <p className="mx-4 my-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {recentChats.error instanceof Error
+            ? recentChats.error.message
+            : "Could not load messages. Check that the messages table exists in Supabase."}
+        </p>
+      )}
+
       <ul className="px-2 pb-6">
         {filtered.map((p) => {
-          const last = threads[p.id]?.at(-1);
+          const last = recentChats.data?.latestByPartner[p.id];
+          const isUnread = !!last && last.recipient_id === myId && !last.read_at;
+          const previewText = last
+            ? `${last.sender_id === myId ? "You: " : ""}${last.body} · ${formatMessageTime(last.created_at)}`
+            : "Tap to loop in";
+
           return (
             <li key={p.id}>
               <button
@@ -139,23 +158,25 @@ export function ChatScreen() {
                 onClick={() => setOpenId(p.id)}
                 className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-2 py-2.5 text-left transition-[background-color,transform] duration-150 hover:bg-accent/50 active:scale-[0.98] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <UserAvatar
-                  src={p.avatar_url}
-                  name={p.username}
-                  className="size-14 text-xl"
-                />
+                <UserAvatar src={p.avatar_url} name={p.username} className="size-14 text-xl" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-semibold">
                     {p.full_name || p.username}
                   </span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {last ? `You: ${last.text} · ${last.at}` : "Tap to loop in"}
+                  <span
+                    className={cn(
+                      "block truncate text-sm",
+                      isUnread ? "font-semibold text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {previewText}
                   </span>
                 </span>
-                <Camera
-                  className="size-5 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
+                {isUnread ? (
+                  <span className="size-2.5 rounded-full bg-primary" aria-label="Unread message" />
+                ) : (
+                  <Camera className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                )}
               </button>
             </li>
           );
@@ -187,30 +208,59 @@ export function ChatScreen() {
 }
 
 function ChatThread({
+  myId,
   person,
-  messages,
   onBack,
-  onSend,
 }: {
+  myId: string;
   person: ProfileLite;
-  messages: LocalMessage[];
   onBack: () => void;
-  onSend: (text: string) => void;
 }) {
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  const thread = useThreadMessages(myId, person.id);
+  const send = useSendMessage(myId, person.id);
+  const messages: ChatMessage[] = useMemo(() => thread.data ?? [], [thread.data]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages.length]);
 
+  useEffect(() => {
+    const hasUnread = messages.some(
+      (m) => m.recipient_id === myId && (!m.delivered_at || !m.read_at),
+    );
+    if (hasUnread) {
+      void markConversationDelivered(myId, person.id, true);
+    }
+  }, [messages, myId, person.id]);
+
+  const sendText = (value: string, existingTempId?: string) => {
+    const tempId = existingTempId ?? `temp_${crypto.randomUUID()}`;
+    send.mutate(
+      { body: value, tempId },
+      {
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : "Could not send message");
+        },
+      },
+    );
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const value = text.trim();
     if (!value) return;
-    onSend(value);
     setText("");
+    sendText(value);
   };
+
+  const lastOutgoingIdx = (() => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      if (messages[i]?.sender_id === myId) return i;
+    }
+    return -1;
+  })();
 
   return (
     <div className="flex h-[calc(100dvh-5.5rem)] flex-col lg:h-[calc(100dvh-2.5rem)]">
@@ -230,64 +280,87 @@ function ChatThread({
           params={{ username: person.username }}
           className="flex min-w-0 items-center gap-2.5 rounded-xl py-0.5 pr-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <UserAvatar
-            src={person.avatar_url}
-            name={person.username}
-            className="size-9 text-base"
-          />
+          <UserAvatar src={person.avatar_url} name={person.username} className="size-9 text-base" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold leading-tight">
               {person.full_name || person.username}
             </span>
-            <span className="block truncate text-xs text-muted-foreground">
-              @{person.username}
-            </span>
+            <span className="block truncate text-xs text-muted-foreground">@{person.username}</span>
           </span>
         </Link>
       </header>
 
       <div className="no-scrollbar flex-1 overflow-y-auto px-4 py-4">
         <div className="flex flex-col items-center pb-6 pt-4 text-center">
-          <UserAvatar
-            src={person.avatar_url}
-            name={person.username}
-            className="size-24 text-4xl"
-          />
-          <p className="mt-3 text-lg font-bold">
-            {person.full_name || person.username}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            @{person.username} · SnapLoop
-          </p>
-          <Button
-            asChild
-            variant="secondary"
-            size="sm"
-            className="mt-3 rounded-full px-4"
-          >
+          <UserAvatar src={person.avatar_url} name={person.username} className="size-24 text-4xl" />
+          <p className="mt-3 text-lg font-bold">{person.full_name || person.username}</p>
+          <p className="text-sm text-muted-foreground">@{person.username} · SnapLoop</p>
+          <Button asChild variant="secondary" size="sm" className="mt-3 rounded-full px-4">
             <Link to="/profile/$username" params={{ username: person.username }}>
               View profile
             </Link>
           </Button>
         </div>
 
-        <ol className="flex flex-col gap-1.5">
-          {messages.map((m, i) => (
-            <li
-              key={m.id}
-              className="flex animate-in fade-in slide-in-from-bottom-2 flex-col items-end duration-200"
-            >
-              <span className="max-w-[78%] rounded-3xl rounded-br-md bg-primary px-4 py-2 text-sm text-primary-foreground shadow-sm wrap-break-word">
-                {m.text}
-              </span>
-              {i === messages.length - 1 && (
-                <span className="mt-1 pr-1 text-[10px] text-muted-foreground">
-                  {m.at} · Not delivered yet
-                </span>
-              )}
-            </li>
-          ))}
-        </ol>
+        {thread.isPending ? (
+          <p className="py-6 text-center text-xs text-muted-foreground">Loading messages…</p>
+        ) : thread.isError ? (
+          <p className="mx-auto max-w-sm rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-center text-xs text-destructive">
+            {thread.error instanceof Error ? thread.error.message : "Could not load conversation."}
+          </p>
+        ) : (
+          <ol className="flex flex-col gap-1.5">
+            {messages.map((m, i) => {
+              const isMine = m.sender_id === myId;
+              const status = getMessageStatus(m);
+              const showStatus =
+                isMine && (i === lastOutgoingIdx || status === "sending" || status === "failed");
+
+              return (
+                <li
+                  key={m.id}
+                  className={cn(
+                    "flex animate-in fade-in slide-in-from-bottom-2 flex-col duration-200",
+                    isMine ? "items-end" : "items-start",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "max-w-[78%] rounded-3xl px-4 py-2 text-sm shadow-sm wrap-break-word",
+                      isMine
+                        ? "rounded-br-md bg-primary text-primary-foreground"
+                        : "rounded-bl-md bg-muted text-foreground",
+                      status === "failed" && "opacity-75",
+                    )}
+                  >
+                    {m.body}
+                  </span>
+                  {showStatus && (
+                    <div className="mt-1 flex items-center gap-1.5 pr-1 text-[10px] text-muted-foreground">
+                      <span>
+                        {status === "sending"
+                          ? STATUS_LABEL.sending
+                          : status === "failed"
+                            ? m.errorMessage || STATUS_LABEL.failed
+                            : `${formatMessageTime(m.created_at)} · ${STATUS_LABEL[status]}`}
+                      </span>
+                      {status === "failed" && (
+                        <button
+                          type="button"
+                          onClick={() => sendText(m.body, m.id)}
+                          className="inline-flex items-center gap-0.5 font-semibold text-primary hover:underline"
+                        >
+                          <RotateCcw className="size-2.5" />
+                          Retry
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -314,9 +387,7 @@ function ChatThread({
             </button>
           ) : (
             <span
-              className={cn(
-                "flex shrink-0 items-center gap-3 pr-1 text-foreground/70",
-              )}
+              className={cn("flex shrink-0 items-center gap-3 pr-1 text-foreground/70")}
               aria-hidden
             >
               <ImageIcon className="size-5" />
