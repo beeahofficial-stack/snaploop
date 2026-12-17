@@ -134,6 +134,15 @@ export function useProfileByUsername(username: string) {
   });
 }
 
+// Leftover test accounts that must never be shown to real people.
+// Deleting them in the backend is the permanent fix; this keeps them off every list meanwhile.
+export const HIDDEN_USERNAMES: readonly string[] = ["user1", "demo"];
+const HIDDEN_FILTER = `(${HIDDEN_USERNAMES.join(",")})`;
+
+export function withoutHiddenProfiles<T extends { username: string }>(rows: T[]): T[] {
+  return rows.filter((r) => !HIDDEN_USERNAMES.includes(r.username.toLowerCase()));
+}
+
 export function useSuggestedPeople() {
   return useQuery({
     queryKey: ["suggested"],
@@ -143,9 +152,10 @@ export function useSuggestedPeople() {
         .from("profiles")
         .select("id, username, full_name, avatar_url")
         .neq("id", uid)
+        .not("username", "in", HIDDEN_FILTER)
         .order("created_at", { ascending: false })
         .limit(12);
-      return (data ?? []) as ProfileLite[];
+      return withoutHiddenProfiles((data ?? []) as ProfileLite[]);
     },
   });
 }

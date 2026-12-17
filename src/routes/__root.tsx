@@ -94,13 +94,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "SnapLoop is a cozy social app for sharing snaps, following friends and playing 25 mini-games.",
+          "SnapLoop is a cozy social app for sharing snaps, following friends and playing 30+ mini-games.",
       },
       { property: "og:title", content: "SnapLoop — share snaps, play mini-games" },
       {
         property: "og:description",
         content:
-          "A cozy social app for sharing snaps, following friends and playing 25 mini-games.",
+          "A cozy social app for sharing snaps, following friends and playing 30+ mini-games.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -117,7 +117,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Lilita+One&display=swap",
       },
     ],
   }),
@@ -172,6 +172,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <PwaRegister />
+      <Toaster />
     </QueryClientProvider>
   );
 }

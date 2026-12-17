@@ -65,6 +65,9 @@
   --color-deep: var(--deep);
   --color-deep-foreground: var(--deep-foreground);
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "Lilita One", "Plus Jakarta Sans", sans-serif;
+  --color-brand: var(--brand);
+  --color-brand-2: var(--brand-2);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -96,6 +99,8 @@
   --border: oklch(0.55 0.1 130);
   --input: oklch(0.75 0.07 128);
   --ring: oklch(0.62 0.16 128);
+  --brand: oklch(0.56 0.17 150);
+  --brand-2: oklch(0.7 0.19 45);
   --deep: oklch(0.38 0.07 125);
   --deep-foreground: oklch(0.97 0.02 95);
   --chart-1: oklch(0.62 0.16 128);
@@ -134,6 +139,8 @@
   --border: oklch(0.5 0.08 130);
   --input: oklch(0.45 0.06 130);
   --ring: oklch(0.72 0.15 128);
+  --brand: oklch(0.8 0.17 140);
+  --brand-2: oklch(0.8 0.16 60);
   --deep: oklch(0.72 0.15 128);
   --deep-foreground: oklch(0.2 0.04 140);
   --chart-1: oklch(0.72 0.15 128);
@@ -182,3 +189,7 @@
 .sloth-face { transition-timing-function: cubic-bezier(.34,1.8,.5,1); }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* SnapLoop wordmark: script lettering, leaf green "Snap" flowing into a warm orange "Loop". */
+.wordmark { font-family: var(--font-brand); font-weight: 400; letter-spacing: 0.02em; line-height: 1.2; color: var(--brand); display: inline-block; padding-inline: 0.15em; }
+.wordmark-loop { color: var(--brand-2); }

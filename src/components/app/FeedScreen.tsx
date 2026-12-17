@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { Bell, Camera, Plus, RefreshCw } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PageHeader, useHeaderHidden } from "./AppShell";
+import { PageHeader, Wordmark } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { PostCard } from "./PostCard";
 import { FollowButton } from "./FollowButton";
@@ -17,19 +16,24 @@ import {
 import { cn } from "@/lib/utils";
 
 export function FeedScreen() {
-  const [mode, setMode] = useState<"latest" | "following">("latest");
   const me = useMe();
-  const q = useFeed(mode);
+  const q = useFeed("latest");
   const people = useSuggestedPeople();
   const followingIds = useFollowingIds();
   const followingSet = new Set(followingIds.data ?? []);
   const unread = useUnreadCount();
-  const headerHidden = useHeaderHidden();
+
+  const refreshing = q.isFetching || people.isFetching;
+  const refresh = () => {
+    void q.refetch();
+    void people.refetch();
+    void unread.refetch();
+  };
 
   return (
     <>
       <PageHeader
-        title="SnapLoop"
+        title={<Wordmark />}
         hideOnScroll
         left={
           <Button asChild variant="ghost" size="icon">
@@ -41,6 +45,15 @@ export function FeedScreen() {
         right={
           <div className="flex items-center gap-1.5">
             <InstallAppButton variant="header" className="lg:hidden" />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="Refresh feed"
+              title="Refresh"
+              onClick={refresh}
+            >
+              <RefreshCw className={cn(refreshing && "animate-spin")} />
+            </Button>
             <Button asChild variant="ghost" size="icon">
               <Link
                 to="/notifications"
@@ -100,40 +113,7 @@ export function FeedScreen() {
         ))}
       </div>
 
-      <div
-        className={cn(
-          "sticky z-20 mb-3 flex items-center justify-between border-y border-border/20 bg-background/95 px-4 py-1.5 backdrop-blur transition-[top] duration-200 ease-out lg:top-12",
-          headerHidden ? "top-0" : "top-10 sm:top-12",
-        )}
-      >
-        <div className="flex gap-1">
-          <Button
-            variant={mode === "latest" ? "secondary" : "ghost"}
-            size="sm"
-            className="h-8 rounded-lg px-3 text-xs sm:text-sm"
-            onClick={() => setMode("latest")}
-          >
-            For you
-          </Button>
-          <Button
-            variant={mode === "following" ? "secondary" : "ghost"}
-            size="sm"
-            className="h-8 rounded-lg px-3 text-xs sm:text-sm"
-            onClick={() => setMode("following")}
-          >
-            Following
-          </Button>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8"
-          aria-label="Refresh feed"
-          onClick={() => void q.refetch()}
-        >
-          <RefreshCw className={cn("size-4", q.isFetching && "animate-spin")} />
-        </Button>
-      </div>
+      <div className="mb-3 border-t border-border/20" />
 
       <div className="space-y-4 px-4 pb-2">
         {q.isPending ? (

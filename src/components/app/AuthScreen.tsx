@@ -122,7 +122,7 @@ export function AuthScreen() {
           alt="SnapLoop sloth"
           className="mx-auto mb-2 size-28 rounded-full object-cover"
         />
-        <h1 className="text-4xl font-bold">SnapLoop</h1>
+        <h1 className="wordmark text-5xl">Snap<span className="wordmark-loop">Loop</span></h1>
         <p className="mt-3 text-muted-foreground">Your little comfort zone.</p>
       </div>
 

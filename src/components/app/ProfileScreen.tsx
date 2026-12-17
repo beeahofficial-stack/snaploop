@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { PageHeader } from "./AppShell";
+import { PageHeader, Wordmark } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { MediaImage } from "./MediaImage";
 import { PostCard } from "./PostCard";
@@ -54,7 +54,7 @@ export function ProfileScreen({ username }: { username: string }) {
   return (
     <>
       <PageHeader
-        title="SnapLoop"
+        title={<Wordmark />}
         hideOnScroll
         right={
           data.isMe ? (

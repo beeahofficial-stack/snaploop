@@ -13,7 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "./AppShell";
+import { PageHeader, useHideBottomNav } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { useMe } from "@/hooks/use-me";
 import { useFollowingUsers, type ProfileLite } from "@/lib/social";
@@ -255,6 +255,8 @@ function ChatThread({
     sendText(value);
   };
 
+  useHideBottomNav(true);
+
   const lastOutgoingIdx = (() => {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i]?.sender_id === myId) return i;
@@ -263,7 +265,7 @@ function ChatThread({
   })();
 
   return (
-    <div className="flex h-[calc(100dvh-5.5rem)] flex-col lg:h-[calc(100dvh-2.5rem)]">
+    <div className="flex h-dvh flex-col lg:h-[calc(100dvh-2.5rem)]">
       <header className="sticky top-0 z-30 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b border-border/20 bg-background/95 px-2 py-2 backdrop-blur">
         <Button
           type="button"
@@ -364,7 +366,10 @@ function ChatThread({
         <div ref={endRef} />
       </div>
 
-      <form onSubmit={submit} className="px-3 pb-2 pt-1">
+      <form
+        onSubmit={submit}
+        className="border-t border-border/20 bg-background px-3 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] pt-2 lg:pb-2"
+      >
         <div className="flex items-center gap-2 rounded-full border border-border/30 bg-card py-1.5 pl-1.5 pr-2 shadow-sm transition-shadow focus-within:ring-2 focus-within:ring-ring">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Camera className="size-[18px]" aria-hidden />

@@ -116,8 +116,57 @@ function crossy(): Game {
     ctx.fillStyle = accent; ctx.font = '26px sans-serif'; ctx.fillText('🐔', col * L + 6, H - 3 * L + 30);
   } };
 }
-const MAKERS: Record<string, () => Game> = { snake, flappy, breaker, stack, maze, doodle, rhythm, crossy };
-const HELP: Record<string, string> = { snake: 'Arrows or buttons to steer', flappy: 'Tap or press Space to flap', breaker: 'Left/right to move the paddle', stack: 'Tap to drop the block', maze: 'Arrows to eat all dots, avoid the ghost', doodle: 'Left/right to steer your jumps', rhythm: 'Hit the lane when the note reaches the bar', crossy: 'Up to hop forward, dodge the cars' };
+function dash(): Game {
+  const G = H - 60; let y = 0, v = 0, obs: { x: number; w: number; h: number }[] = [], t = 0, next = 1, dist = 0, dead = false;
+  return { score: () => Math.floor(dist / 10), over: () => dead, step: ({ ctx, input, dt, fg, accent, muted }) => {
+    const speed = 170 + dist / 25;
+    if ((input.tap || input.up) && y === 0) v = 430;
+    v -= 1300 * dt; y = Math.max(0, y + v * dt); if (y === 0 && v < 0) v = 0;
+    dist += speed * dt; t += dt;
+    if (t > next) { t = 0; next = rand(0.8, 1.6) * (170 / speed) + 0.35; obs.push({ x: W, w: rand(14, 26), h: rand(22, 46) }); }
+    obs.forEach(o => { o.x -= speed * dt; if (o.x < 62 && o.x + o.w > 42 && y < o.h - 4) dead = true; });
+    obs = obs.filter(o => o.x > -40);
+    ctx.fillStyle = muted; ctx.fillRect(0, G, W, 3);
+    ctx.fillStyle = fg; obs.forEach(o => ctx.fillRect(o.x, G - o.h, o.w, o.h));
+    ctx.fillStyle = accent; ctx.fillRect(42, G - 20 - y, 20, 20);
+  } };
+}
+function pins(): Game {
+  const TAU = Math.PI * 2, cx = W / 2, cy = 150, R = 46, L = 62;
+  let rot = 0, dir = 1, stuck: number[] = [0, 2.1, 4.2], fly = -1, dead = false, pts = 0;
+  return { score: () => pts, over: () => dead, step: ({ ctx, input, dt, fg, accent }) => {
+    rot += (1.4 + pts * 0.06) * dir * dt;
+    if (input.tap && fly < 0) fly = H - 30;
+    if (fly >= 0) { fly -= 700 * dt;
+      if (fly <= cy + R + L) { const a = ((Math.PI / 2 - rot) % TAU + TAU) % TAU;
+        if (stuck.some(s => { const d = Math.abs(s - a) % TAU; return Math.min(d, TAU - d) < 0.2; })) dead = true;
+        else { stuck.push(a); pts++; if (pts % 5 === 0) dir = -dir; }
+        fly = -1; } }
+    ctx.strokeStyle = fg; ctx.fillStyle = fg; ctx.lineWidth = 3;
+    stuck.forEach(s => { const a = s + rot, ex = cx + Math.cos(a) * (R + L), ey = cy + Math.sin(a) * (R + L);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.beginPath(); ctx.arc(ex, ey, 7, 0, 7); ctx.fill(); });
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.fill();
+    const py = fly >= 0 ? fly : H - 30;
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(cx, py); ctx.lineTo(cx, py - L); ctx.stroke(); ctx.beginPath(); ctx.arc(cx, py, 7, 0, 7); ctx.fill();
+  } };
+}
+function catcher(): Game {
+  let px = 130, items: { x: number; y: number; bad: boolean }[] = [], t = 0, lives = 3, pts = 0;
+  return { score: () => pts, over: () => lives <= 0, step: ({ ctx, input, dt, fg }) => {
+    if (input.left) px -= 320 * dt; if (input.right) px += 320 * dt; px = Math.max(0, Math.min(W - 60, px));
+    t += dt; if (t > Math.max(0.35, 0.9 - pts * 0.004)) { t = 0; items.push({ x: rand(14, W - 14), y: -10, bad: Math.random() < 0.22 }); }
+    items = items.filter(i => { i.y += (150 + pts * 1.5) * dt;
+      if (i.y > H - 36 && i.y < H - 10 && i.x > px - 8 && i.x < px + 68) { if (i.bad) lives = 0; else pts += 10; return false; }
+      if (i.y > H + 10) { if (!i.bad) lives--; return false; }
+      return true; });
+    ctx.font = '22px sans-serif'; items.forEach(i => ctx.fillText(i.bad ? '💣' : '⭐', i.x - 11, i.y + 8));
+    ctx.fillStyle = fg; ctx.fillRect(px, H - 22, 60, 10); ctx.fillRect(px, H - 34, 6, 14); ctx.fillRect(px + 54, H - 34, 6, 14);
+    ctx.font = '14px sans-serif'; ctx.fillText('❤️'.repeat(Math.max(0, lives)), 8, 20);
+  } };
+}
+const MAKERS: Record<string, () => Game> = { snake, flappy, breaker, stack, maze, doodle, rhythm, crossy, dash, pins, catch: catcher };
+const HELP: Record<string, string> = { snake: 'Arrows or buttons to steer', flappy: 'Tap or press Space to flap', breaker: 'Left/right to move the paddle', stack: 'Tap to drop the block', maze: 'Arrows to eat all dots, avoid the ghost', doodle: 'Left/right to steer your jumps', rhythm: 'Hit the lane when the note reaches the bar', crossy: 'Up to hop forward, dodge the cars', dash: 'Tap or press Space to jump', pins: 'Tap to throw a pin. Don’t hit another pin', catch: 'Catch stars, dodge bombs' };
 
 export function ArcadeGame({ gameId, onFinish }: { gameId: string } & GameProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -133,7 +182,7 @@ export function ArcadeGame({ gameId, onFinish }: { gameId: string } & GameProps)
     const key = (e: KeyboardEvent, v: boolean) => { const m: Record<string, keyof Input> = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'tap' }; const k = m[e.key]; if (k) { e.preventDefault(); held.current[k] = v; if (v) pulse.current[k] = true; } };
     const kd = (e: KeyboardEvent) => key(e, true), ku = (e: KeyboardEvent) => key(e, false);
     window.addEventListener('keydown', kd); window.addEventListener('keyup', ku);
-    const tapOnce = ['flappy', 'stack', 'rhythm', 'crossy', 'maze', 'snake'].includes(gameId);
+    const tapOnce = ['flappy', 'stack', 'rhythm', 'crossy', 'maze', 'snake', 'dash', 'pins'].includes(gameId);
     const loop = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; ctx.clearRect(0, 0, W, H); ctx.font = '14px sans-serif';
       const p = pulse.current; const h = held.current;
       const input: Input = tapOnce ? { left: !!p.left, right: !!p.right, up: !!p.up, down: !!p.down, tap: !!p.tap } : { ...h, tap: !!p.tap };

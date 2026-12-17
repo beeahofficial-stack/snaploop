@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
   head: () =>
     pageHead(
       "SnapLoop",
-      "Share snaps, follow friends and play 25 mini-games in your comfort zone.",
+      "Share snaps, follow friends and play 30+ mini-games in your comfort zone.",
     ),
   component: Index,
 });

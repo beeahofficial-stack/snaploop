@@ -31,7 +31,27 @@ export function useHeaderHidden() {
   return useContext(HeaderScrollContext);
 }
 
+export function Wordmark({ className }: { className?: string }) {
+  return (
+    <span className={cn("wordmark", className)}>
+      Snap<span className="wordmark-loop">Loop</span>
+    </span>
+  );
+}
+
+const NavHiddenContext = createContext<(hidden: boolean) => void>(() => {});
+
+/** Hides the bottom menu while a full-screen view (an open chat) is showing. */
+export function useHideBottomNav(hidden: boolean) {
+  const setHidden = useContext(NavHiddenContext);
+  useEffect(() => {
+    setHidden(hidden);
+    return () => setHidden(false);
+  }, [hidden, setHidden]);
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
+  const [navHidden, setNavHidden] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastY = useRef(0);
@@ -78,13 +98,14 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <HeaderScrollContext.Provider value={headerHidden}>
+      <NavHiddenContext.Provider value={setNavHidden}>
       <div className="min-h-screen bg-background">
-        <div className="mx-auto min-h-screen w-full max-w-xl pb-24 sm:max-w-2xl sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto">
+        <div className={cn("mx-auto min-h-screen w-full max-w-xl sm:max-w-2xl", navHidden ? "pb-0" : "pb-24", " sm:border-x sm:border-border/40 lg:ml-64 lg:mr-auto lg:max-w-3xl lg:pb-10 xl:mx-auto")}>
           {children}
         </div>
         <nav
           aria-label="Main"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] lg:pointer-events-auto lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-border/60 lg:bg-card/95 lg:px-0 lg:pb-0 lg:backdrop-blur"
+          className={cn(navHidden && "hidden lg:flex", "pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(env(safe-area-inset-bottom)+0.625rem)] lg:pointer-events-auto lg:inset-x-auto lg:left-0 lg:top-0 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-border/60 lg:bg-card/95 lg:px-0 lg:pb-0 lg:backdrop-blur")}
         >
           <Link
             to="/feed"
@@ -95,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               alt="SnapLoop"
               className="size-12 rounded-full object-cover"
             />
-            <span className="text-2xl font-bold">SnapLoop</span>
+            <Wordmark className="text-3xl" />
           </Link>
           <ul className="pointer-events-auto mx-auto grid h-16 max-w-md grid-cols-5 items-center rounded-full border border-border/25 bg-card/85 px-2 shadow-[0_12px_32px_-12px_color-mix(in_oklab,var(--foreground)_55%,transparent)] backdrop-blur-xl lg:flex lg:h-auto lg:max-w-none lg:flex-col lg:items-stretch lg:gap-2 lg:rounded-none lg:border-0 lg:bg-transparent lg:px-4 lg:py-0 lg:shadow-none lg:backdrop-blur-none">
             {NAV.map((item) => {
@@ -142,6 +163,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </nav>
       </div>
+      </NavHiddenContext.Provider>
     </HeaderScrollContext.Provider>
   );
 }
@@ -171,7 +193,7 @@ export function PageHeader({
       <div className="flex justify-start [&_a]:size-7 [&_button:not([data-install-pill])]:size-7 [&_button:not([data-install-pill])_svg]:size-[18px] [&_a_svg]:size-[18px]">
         {left}
       </div>
-      <h1 className="truncate text-center text-lg font-bold tracking-tight text-foreground sm:text-2xl">
+      <h1 className="truncate text-center text-lg font-bold tracking-tight text-foreground sm:text-2xl [&_.wordmark]:text-2xl sm:[&_.wordmark]:text-3xl">
         {title}
       </h1>
       <div className="flex justify-end gap-1.5 [&_a]:size-7 [&_button:not([data-install-pill])]:size-7 [&_button:not([data-install-pill])_svg]:size-[18px] [&_a_svg]:size-[18px]">

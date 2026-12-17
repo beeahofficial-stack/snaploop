@@ -5,12 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "./AppShell";
+import { PageHeader, Wordmark } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
 import { FollowButton } from "./FollowButton";
 import { useMe } from "@/hooks/use-me";
-import { useFollowingIds } from "@/lib/social";
-import { GAMES } from "@/games/catalog";
+import { HIDDEN_USERNAMES, useFollowingIds, withoutHiddenProfiles } from "@/lib/social";
+import { ALL_GAMES } from "@/games/catalog";
 
 export function SearchScreen() {
   const [text, setText] = useState("");
@@ -42,17 +42,19 @@ export function SearchScreen() {
   const q = useQuery({
     queryKey: ["search", text],
     queryFn: async () => {
-      let query = supabase.from("profiles").select("id,username,full_name,avatar_url").limit(30);
+      let query = supabase.from("profiles").select("id,username,full_name,avatar_url")
+        .not("username", "in", `(${HIDDEN_USERNAMES.join(",")})`)
+        .limit(30);
       if (text.trim()) query = query.ilike("username", `%${text.replace(/[%_]/g, "")}%`);
       const { data, error } = await query;
       if (error) throw error;
-      return data;
+      return withoutHiddenProfiles(data);
     },
   });
 
   return (
     <>
-      <PageHeader title="SnapLoop" hideOnScroll />
+      <PageHeader title={<Wordmark />} hideOnScroll />
       <div className="px-4 sm:px-6">
         <div className="relative mx-auto mt-12 max-w-xl">
           <div
@@ -136,7 +138,7 @@ export function SearchScreen() {
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              {GAMES.filter((g) => g.name.toLowerCase().includes(text.toLowerCase())).map((g) => (
+              {ALL_GAMES.filter((g) => g.name.toLowerCase().includes(text.toLowerCase())).map((g) => (
                 <Link
                   key={g.id}
                   to="/games/$gameId"

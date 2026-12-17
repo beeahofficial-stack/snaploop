@@ -33,8 +33,9 @@ export function useMe() {
 
       const emailName = user.email?.split("@")[0] ?? "user";
       const username = emailName.toLowerCase().replace(/[^a-z0-9_]/g, "_").slice(0, 30) || "user";
-      const fullName = typeof user.user_metadata?.full_name === "string"
-        ? user.user_metadata.full_name
+      const metaName: unknown = user.user_metadata?.["full_name"];
+      const fullName = typeof metaName === "string"
+        ? metaName
         : user.email?.split("@")[0] ?? "SnapLoop User";
 
       const created = await withTimeout(
