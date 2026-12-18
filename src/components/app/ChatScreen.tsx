@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { PageHeader, useHideBottomNav } from "./AppShell";
 import { UserAvatar } from "./UserAvatar";
@@ -218,6 +219,7 @@ function ChatThread({
 }) {
   const [text, setText] = useState("");
   const endRef = useRef<HTMLDivElement>(null);
+  const qc = useQueryClient();
   const thread = useThreadMessages(myId, person.id);
   const send = useSendMessage(myId, person.id);
   const messages: ChatMessage[] = useMemo(() => thread.data ?? [], [thread.data]);
@@ -231,9 +233,11 @@ function ChatThread({
       (m) => m.recipient_id === myId && (!m.delivered_at || !m.read_at),
     );
     if (hasUnread) {
-      void markConversationDelivered(myId, person.id, true);
+      void markConversationDelivered(myId, person.id, true).then(() =>
+        qc.invalidateQueries({ queryKey: ["chat-threads", myId] }),
+      );
     }
-  }, [messages, myId, person.id]);
+  }, [messages, myId, person.id, qc]);
 
   const sendText = (value: string, existingTempId?: string) => {
     const tempId = existingTempId ?? `temp_${crypto.randomUUID()}`;

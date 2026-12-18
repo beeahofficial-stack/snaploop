@@ -16,6 +16,8 @@ import {
 } from "react";
 import { InstallAppButton } from "./InstallApp";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/hooks/use-me";
+import { hasUnreadChat, useRecentChats } from "@/lib/chat";
 
 const NAV = [
   { to: "/feed", label: "Home", icon: Home },
@@ -54,6 +56,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [navHidden, setNavHidden] = useState(false);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [headerHidden, setHeaderHidden] = useState(false);
+  const me = useMe();
+  const myId = me.data?.id;
+  const chats = useRecentChats(myId, 30_000);
+  const unreadChats = hasUnreadChat(chats.data?.latestByPartner, myId);
   const lastY = useRef(0);
   const dirDelta = useRef(0);
 
@@ -138,7 +144,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   >
                     <span
                       className={cn(
-                        "flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:bg-accent/60 lg:h-auto lg:w-auto lg:group-hover:bg-transparent",
+                        "relative flex h-8 w-14 items-center justify-center rounded-full transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:bg-accent/60 lg:h-auto lg:w-auto lg:group-hover:bg-transparent",
                         active &&
                           "-translate-y-0.5 scale-110 bg-primary text-primary-foreground shadow-md group-hover:bg-primary lg:translate-y-0 lg:scale-100 lg:bg-transparent lg:text-inherit lg:shadow-none",
                       )}
@@ -149,6 +155,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                         fill={active ? "currentColor" : "none"}
                         fillOpacity={0.2}
                       />
+                      {item.to === "/chat" && unreadChats && (
+                        <span
+                          data-testid="chat-unread-dot"
+                          aria-label="New messages"
+                          className="absolute right-2.5 top-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card lg:-right-1 lg:-top-1"
+                        />
+                      )}
                     </span>
                     <span className={cn(active && "font-bold")}>
                       {item.label}

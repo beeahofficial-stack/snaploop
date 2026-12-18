@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Settings, Camera, Trophy, Plus, Pencil, Leaf } from "lucide-react";
+import { Settings, Camera, Trophy, Plus, Pencil, Leaf, Heart } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,7 @@ import { GAMES } from "@/games/catalog";
 export function ProfileScreen({ username }: { username: string }) {
   const q = useProfileByUsername(username);
   const posts = useUserPosts(q.data?.profile.id);
+  const snaps = posts.data ?? [];
   const [edit, setEdit] = useState(false);
   const [decorate, setDecorate] = useState(false);
   const [listModal, setListModal] = useState<"followers" | "following" | null>(null);
@@ -182,7 +183,7 @@ export function ProfileScreen({ username }: { username: string }) {
         {tab === "snaps" ? (
           <>
             <div className="grid grid-cols-3 gap-3">
-              {posts.data?.map((post) => (
+              {snaps.map((post) => (
                 <Button
                   key={post.id}
                   variant="ghost"
@@ -197,12 +198,26 @@ export function ProfileScreen({ username }: { username: string }) {
                       className="size-full"
                     />
                   ) : (
-                    <span className="line-clamp-4 p-3 text-xs">{post.caption}</span>
+                    <span
+                      data-testid="text-snap"
+                      className="flex size-full flex-col items-center justify-center gap-1.5 bg-accent/50 p-2 text-center whitespace-normal"
+                    >
+                      <span className="line-clamp-3 w-full text-xs font-semibold leading-snug wrap-break-word">
+                        {post.caption}
+                      </span>
+                      <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                        <Heart
+                          className="size-3.5"
+                          fill={post.liked ? "currentColor" : "none"}
+                        />
+                        {post.like_count}
+                      </span>
+                    </span>
                   )}
                 </Button>
               ))}
             </div>
-            {!posts.data?.length && (
+            {snaps.length === 0 && (
               <p className="py-8 text-center text-sm text-muted-foreground">No snaps yet.</p>
             )}
             {data.isMe && (

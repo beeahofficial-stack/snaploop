@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Search, Users, Gamepad2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -14,30 +14,10 @@ import { ALL_GAMES } from "@/games/catalog";
 
 export function SearchScreen() {
   const [text, setText] = useState("");
-  const [peek, setPeek] = useState(false);
   const [tab, setTab] = useState<"people" | "games">("people");
   const me = useMe();
   const followingIds = useFollowingIds();
   const followingSet = new Set(followingIds.data ?? []);
-
-  useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | undefined;
-    const on = () => {
-      setPeek(true);
-      if (t) clearTimeout(t);
-      t = setTimeout(() => setPeek(false), 900);
-    };
-    window.addEventListener("scroll", on, { passive: true });
-    const first = setTimeout(() => {
-      setPeek(true);
-      t = setTimeout(() => setPeek(false), 1400);
-    }, 300);
-    return () => {
-      window.removeEventListener("scroll", on);
-      clearTimeout(first);
-      if (t) clearTimeout(t);
-    };
-  }, []);
 
   const q = useQuery({
     queryKey: ["search", text],
@@ -56,22 +36,7 @@ export function SearchScreen() {
     <>
       <PageHeader title={<Wordmark />} hideOnScroll />
       <div className="px-4 sm:px-6">
-        <div className="relative mx-auto mt-12 max-w-xl">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-11 left-1/2 z-0 h-12 w-16 -translate-x-1/2 overflow-hidden"
-          >
-            <div
-              className={`sloth-face absolute inset-x-1 top-1 h-12 rounded-t-full transition-transform duration-500 ${
-                peek || text ? "translate-y-0" : "translate-y-[85%]"
-              }`}
-              style={{
-                backgroundImage: "url(/snaploop-logo.png)",
-                backgroundSize: "240px 240px",
-                backgroundPosition: "-40px -74px",
-              }}
-            />
-          </div>
+        <div className="relative mx-auto mt-4 max-w-xl">
           <div className="relative z-10">
             <Search className="absolute left-3 top-3.5 size-5 text-muted-foreground" />
             <Input

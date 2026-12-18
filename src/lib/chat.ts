@@ -119,10 +119,20 @@ export function useThreadMessages(myId: string | undefined, partnerId: string | 
   });
 }
 
-export function useRecentChats(myId: string | undefined) {
+/** True when a chat's newest message was sent to me and I have not opened it yet. */
+export function hasUnreadChat(
+  latestByPartner: Record<string, MessageRow> | undefined,
+  myId: string | undefined,
+): boolean {
+  if (!latestByPartner || !myId) return false;
+  return Object.values(latestByPartner).some((m) => m.recipient_id === myId && !m.read_at);
+}
+
+export function useRecentChats(myId: string | undefined, refetchInterval?: number) {
   return useQuery({
     queryKey: ["chat-threads", myId],
     enabled: !!myId,
+    ...(refetchInterval ? { refetchInterval } : {}),
     queryFn: async () => {
       const { data, error } = await messagesTable()
         .select("*")
